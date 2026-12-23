@@ -1,0 +1,87 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hermes
+  namespace: prod
+  labels:
+    app.kubernetes.io/name: hermes
+spec:
+  revisionHistoryLimit: 3
+  # Exactly one pod: Telegram allows a single poller per bot token, and two
+  # gateways must never share /opt/data. Recreate stops the old pod first.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: hermes
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hermes
+    spec:
+      serviceAccountName: hermes
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10000
+        runAsGroup: 10000
+        fsGroup: 10000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: seed-config
+          image: "docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0"
+          imagePullPolicy: IfNotPresent
+          command: ["cp", "/config/config.yaml", "/opt/data/config.yaml"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: data
+              mountPath: /opt/data
+      containers:
+        - name: hermes
+          image: "docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0"
+          imagePullPolicy: IfNotPresent
+          # The image's entrypoint starts as root under s6-overlay and drops to
+          # UID 10000 itself. Running the gateway binary directly lets the pod
+          # be non-root from the start; Kubernetes replaces s6's restart loop.
+          command: ["hermes"]
+          args: ["gateway", "run"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          env:
+            - name: HOME
+              value: /opt/data
+          # OPENROUTER_API_KEY, TELEGRAM_BOT_TOKEN, TELEGRAM_ALLOWED_USERS -
+          # created by hand, never committed (docs/hermes.md).
+          envFrom:
+            - secretRef:
+                name: hermes-secrets
+          resources:
+            requests:
+              cpu: 250m
+              memory: 1Gi
+            limits:
+              cpu: "2"
+              memory: 3Gi
+          volumeMounts:
+            - name: data
+              mountPath: /opt/data
+      volumes:
+        - name: config
+          configMap:
+            name: hermes-config
+        - name: data
+          persistentVolumeClaim:
+            claimName: hermes-data

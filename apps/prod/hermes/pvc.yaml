@@ -1,0 +1,17 @@
+---
+# /opt/data: Hermes memories, sessions, skills, logs. Must persist and must
+# never be shared by two gateway pods (see deployment strategy: Recreate).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: hermes-data
+  namespace: prod
+  labels:
+    app.kubernetes.io/name: hermes
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 5Gi

@@ -174,3 +174,4 @@ See [`docs/networking.md`](docs/networking.md) for MetalLB IP pool and Cilium co
 | [`docs/monitoring.md`](docs/monitoring.md) | Prometheus/Grafana access, dashboards, what's not scraped yet |
 | [`docs/day2-operations.md`](docs/day2-operations.md) | Upgrades, backups, common ops |
 | [`docs/ci-cd.md`](docs/ci-cd.md) | GitHub Actions workflows and self-hosted runner setup |
+| [`docs/hermes.md`](docs/hermes.md) | Hermes Agent: Telegram bot, LLM key Secret, security model |

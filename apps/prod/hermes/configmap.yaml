@@ -1,0 +1,24 @@
+---
+# Non-secret Hermes config. Copied onto the PVC as /opt/data/config.yaml by
+# the seed-config initContainer on every pod start, so Git stays the source
+# of truth (edits made inside the pod are overwritten on restart).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hermes-config
+  namespace: prod
+  labels:
+    app.kubernetes.io/name: hermes
+data:
+  config.yaml: |
+    model:
+      # OpenRouter (OpenAI-compatible). Pinned to one model that is reliable
+      # at tool calling; ids and prices: https://openrouter.ai/models
+      # (see docs/hermes.md, "Pick the model").
+      default: deepseek/deepseek-v4.1-flash-1214
+      provider: custom
+      base_url: https://openrouter.ai/api/v1
+      key_env: OPENROUTER_API_KEY
+    terminal:
+      # Commands run inside this pod only (no Docker socket, no host access).
+      backend: local

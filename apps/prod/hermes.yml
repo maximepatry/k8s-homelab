@@ -1,0 +1,23 @@
+---
+# Hermes Agent (https://hermesagent.com) - personal AI agent reachable from
+# Telegram. No upstream Helm chart, so raw manifests live in apps/prod/hermes/.
+# Secrets (bot token, LLM key) are NOT in Git: create the hermes-secrets
+# Secret by hand first - see docs/hermes.md.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: hermes
+  namespace: argocd
+spec:
+  project: prod
+  source:
+    repoURL: https://github.com/maximepatry/k8s-homelab
+    targetRevision: main
+    path: apps/prod/hermes
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: prod
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
