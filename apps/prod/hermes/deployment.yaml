@@ -23,6 +23,10 @@ spec:
     spec:
       serviceAccountName: hermes
       automountServiceAccountToken: false
+      # hermes is started directly (no s6 init), so it would be PID 1 and never
+      # reap orphaned children (zombies from tool commands). Sharing the pod's
+      # process namespace makes the pause container PID 1, which reaps them.
+      shareProcessNamespace: true
       securityContext:
         runAsNonRoot: true
         runAsUser: 10000
