@@ -22,6 +22,10 @@ data:
       blur: sm
       saturate: 70
       brightness: 60
+    providers:
+      # Longhorn info widget reads its URL from here, not from widgets.yaml
+      longhorn:
+        url: http://longhorn-frontend.longhorn-system
     quicklaunch:
       searchDescriptions: true
       hideInternetSearch: false
@@ -87,6 +91,7 @@ data:
             icon: cilium.png
             siteMonitor: http://hubble-ui.kube-system
             namespace: kube-system
+            app: hubble-ui
             podSelector: k8s-app=hubble-ui
     - Platform:
         - ArgoCD:
@@ -99,11 +104,13 @@ data:
             icon: longhorn.png
             siteMonitor: http://longhorn-frontend.longhorn-system
             namespace: longhorn-system
+            app: longhorn-manager
             podSelector: app=longhorn-manager
         - Cilium:
             description: CNI, eBPF networking
             icon: cilium.png
             namespace: kube-system
+            app: cilium
             podSelector: k8s-app=cilium
         - ingress-nginx:
             description: Ingress controller
@@ -172,7 +179,6 @@ data:
         total: true
         labels: true
         nodes: false
-        url: http://longhorn-frontend.longhorn-system
     - datetime:
         text_size: xl
         format:
