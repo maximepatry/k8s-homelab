@@ -82,6 +82,20 @@ missing.
 - **Data:** conversations go to OpenRouter and on to the chosen model provider.
 - **Cost:** pay per token; the OpenRouter key's credit limit is the hard cap.
 
+## Homepage cards
+
+Homepage's **AI** group shows Hermes' pod status/CPU/memory and an **OpenRouter spend** widget (today,
+month, credit left, from `GET https://openrouter.ai/api/v1/key`). The widget reads the key from a separate,
+hand-made Secret; Homepage calls OpenRouter server-side, so the key never reaches the browser:
+
+```bash
+read -rs OPENROUTER_API_KEY
+kubectl -n prod create secret generic homepage-secrets \
+  --from-literal=HOMEPAGE_VAR_OPENROUTER_KEY="$OPENROUTER_API_KEY"
+unset OPENROUTER_API_KEY
+kubectl -n prod rollout restart deploy/homepage
+```
+
 ## Operations
 
 - **Change the model or config:** edit `configmap.yaml`, merge, then

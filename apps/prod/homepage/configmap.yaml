@@ -11,21 +11,149 @@ data:
     mode: cluster
   settings.yaml: |
     title: Homelab
-    background: https://images.unsplash.com/photo-1451187580459-43490279c0fa
     theme: dark
+    color: slate
+    headerStyle: boxed
+    statusStyle: dot
+    cardBlur: md
+    useEqualHeights: true
+    background:
+      image: https://images.unsplash.com/photo-1451187580459-43490279c0fa
+      blur: sm
+      saturate: 70
+      brightness: 60
+    quicklaunch:
+      searchDescriptions: true
+      hideInternetSearch: false
+    layout:
+      Observability:
+        style: row
+        columns: 4
+        icon: mdi-chart-box-outline
+      Platform:
+        style: row
+        columns: 3
+        icon: mdi-kubernetes
+      AI:
+        style: row
+        columns: 2
+        icon: mdi-robot-happy-outline
   custom.css: ""
   custom.js: ""
   bookmarks.yaml: |
-    - Repo:
+    - Dev:
         - k8s-homelab:
-            - abbr: GH
+            - icon: si-github
               href: https://github.com/maximepatry/k8s-homelab
+        - Actions:
+            - icon: si-githubactions
+              href: https://github.com/maximepatry/k8s-homelab/actions
+    - AI:
+        - OpenRouter activity:
+            - icon: mdi-chart-line
+              href: https://openrouter.ai/activity
+        - Hermes docs:
+            - icon: mdi-book-open-variant
+              href: https://hermesagent.com/docs
+  # Cards with namespace + app/podSelector show live pod status, CPU and
+  # memory (needs metrics-server). siteMonitor targets are in-cluster URLs:
+  # the Homepage pod checks them, so UIs without an Ingress still get a dot.
   services.yaml: |
-    - Homelab:
+    - Observability:
         - Grafana:
-            href: http://grafana.homelab.local
-            description: Metrics dashboards (Prometheus + Grafana)
+            href: https://grafana.homelab.local
+            description: Dashboards
             icon: grafana.png
+            siteMonitor: http://monitoring-grafana.monitoring/api/health
+            namespace: monitoring
+            app: grafana
+        - Prometheus:
+            description: Metrics and scrape targets
+            icon: prometheus.png
+            siteMonitor: http://monitoring-kube-prometheus-prometheus.monitoring:9090/-/healthy
+            namespace: monitoring
+            app: prometheus
+            widget:
+              type: prometheus
+              url: http://monitoring-kube-prometheus-prometheus.monitoring:9090
+        - Alertmanager:
+            description: Alert routing
+            icon: alertmanager.png
+            siteMonitor: http://monitoring-kube-prometheus-alertmanager.monitoring:9093/-/healthy
+            namespace: monitoring
+            app: alertmanager
+        - Hubble:
+            description: Cilium network flows
+            icon: cilium.png
+            siteMonitor: http://hubble-ui.kube-system
+            namespace: kube-system
+            podSelector: k8s-app=hubble-ui
+    - Platform:
+        - ArgoCD:
+            description: GitOps sync
+            icon: argo-cd.png
+            namespace: argocd
+            app: argocd-server
+        - Longhorn:
+            description: Distributed block storage
+            icon: longhorn.png
+            siteMonitor: http://longhorn-frontend.longhorn-system
+            namespace: longhorn-system
+            podSelector: app=longhorn-manager
+        - Cilium:
+            description: CNI, eBPF networking
+            icon: cilium.png
+            namespace: kube-system
+            podSelector: k8s-app=cilium
+        - ingress-nginx:
+            description: Ingress controller
+            icon: nginx.png
+            namespace: ingress-nginx
+            app: ingress-nginx
+        - MetalLB:
+            description: LoadBalancer IPs (L2)
+            icon: mdi-scale-balance
+            namespace: metallb-system
+            app: metallb
+        - cert-manager:
+            description: TLS from the homelab CA
+            icon: mdi-certificate-outline
+            namespace: cert-manager
+            app: cert-manager
+    - AI:
+        - Hermes:
+            description: Telegram agent, DeepSeek via OpenRouter
+            icon: mdi-robot-happy-outline
+            namespace: prod
+            app: hermes
+        - OpenRouter spend:
+            description: Hermes LLM usage
+            icon: mdi-cash-multiple
+            href: https://openrouter.ai/activity
+            # Key comes from the homepage-secrets Secret (not in Git) as
+            # HOMEPAGE_VAR_OPENROUTER_KEY; Homepage calls the API server-side.
+            widget:
+              type: customapi
+              url: https://openrouter.ai/api/v1/key
+              refreshInterval: 300000
+              headers:
+                Authorization: Bearer {{HOMEPAGE_VAR_OPENROUTER_KEY}}
+              mappings:
+                - field:
+                    data: usage_daily
+                  label: Today
+                  format: float
+                  prefix: "$"
+                - field:
+                    data: usage_monthly
+                  label: Month
+                  format: float
+                  prefix: "$"
+                - field:
+                    data: limit_remaining
+                  label: Left
+                  format: float
+                  prefix: "$"
   widgets.yaml: |
     - kubernetes:
         cluster:
@@ -39,12 +167,18 @@ data:
           cpu: true
           memory: true
           showLabel: true
-    - resources:
-        backend: resources
+    - longhorn:
         expanded: true
-        cpu: true
-        memory: true
-        network: default
+        total: true
+        labels: true
+        nodes: false
+        url: http://longhorn-frontend.longhorn-system
+    - datetime:
+        text_size: xl
+        format:
+          dateStyle: long
+          timeStyle: short
+          hourCycle: h23
     - search:
         provider: duckduckgo
         target: _blank

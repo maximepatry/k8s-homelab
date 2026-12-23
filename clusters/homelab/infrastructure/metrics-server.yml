@@ -1,0 +1,29 @@
+---
+# metrics-server: the Kubernetes Metrics API (metrics.k8s.io). Needed by
+# Homepage's kubernetes widget and per-service pod stats (without it the
+# widget shows "API Error"), and by `kubectl top`.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: metrics-server
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://kubernetes-sigs.github.io/metrics-server/
+    chart: metrics-server
+    targetRevision: "3.14.*"
+    helm:
+      valuesObject:
+        args:
+          # kubeadm's kubelets serve with self-signed certs (no
+          # serverTLSBootstrap), so metrics-server can't verify them.
+          # Traffic stays node-local on the provisioning LAN.
+          - --kubelet-insecure-tls
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
